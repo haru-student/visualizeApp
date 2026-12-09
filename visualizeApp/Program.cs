@@ -23,6 +23,7 @@ builder.Services.AddSession(options =>
 
 builder.Services.AddSingleton<LogRepository>();
 builder.Services.AddSingleton<CodeAnalysis>();
+builder.Services.AddScoped<AnalysisService>();
 builder.Services.AddSingleton<LoggingService>();
 builder.Services.AddSingleton<VisualizationResultStore>();
 

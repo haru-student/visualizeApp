@@ -64,6 +64,12 @@ export interface CallGraphData {
   edges: readonly CallEdgeData[]
 }
 
+/** POST /api/analyzeが返す、1回分の解析結果。 */
+export interface AnalysisResult {
+  callGraph: CallGraphData
+  padDiagrams: readonly PadDiagramData[]
+}
+
 interface ChunkBase {
   id: NodeId
   label: string
