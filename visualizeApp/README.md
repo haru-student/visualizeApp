@@ -298,7 +298,7 @@ PAD接続は `id`・`sourceId`・`targetId`・`branch` を持ちます。
 
 座標・サイズ、選択状態、チャンクとその所属・展開状態は解析レスポンスには含めません。React側で解析結果とは分けて管理します。IDを使って選択や接続を参照し、DOMのdata属性から状態を読み戻しません。
 
-フロント側の型は [diagram.ts](../frontend/src/models/diagram.ts) です。解析結果を受け取る型は `AnalysisResult` です。画面からのAPI呼び出しはまだ追加していません。
+フロント側の型は [diagram.ts](../frontend/src/models/diagram.ts) です。React画面が `POST /api/analyze` で `AnalysisResult` を取得し、コールグラフとメソッドごとのPADを描画します。
 
 ## 入力エラー・対応範囲
 

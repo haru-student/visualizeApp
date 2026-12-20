@@ -1,75 +1,36 @@
-# React + TypeScript + Vite
+# フロントエンド
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React画面から `POST /api/analyze` にC#コードを送り、コールグラフとメソッドごとのPADを表示します。
 
-Currently, two official plugins are available:
+## 起動
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+リポジトリのルートでバックエンドを起動します。
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+dotnet run --project visualizeApp --launch-profile http
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+別のターミナルでフロントエンドを起動します。
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+```sh
+cd frontend
+npm run dev
+```
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Viteの表示するURLを開きます。`/api` への通信は `http://localhost:5059` に転送されます。バックエンドのポートを変更した場合は `vite.config.ts` の転送先も変更してください。
 
+## 操作
+
+- エディターの編集が1秒止まると、自動で解析します。
+- `.cs` ファイルを選んで「アップロード」を押すか、「サンプルコード」でも解析できます。
+- メソッドのノードをダブルクリックすると、その位置からPADを開きます。複数のPADを同時に表示でき、もう一度ダブルクリックするとそのPADだけ閉じます。
+- ノードをドラッグすると、開いているPADと接続線も追従します。メソッドが1つの場合はPADも自動で開きます。
+- コードを編集すると、解析結果が更新されます。空にするとアップロード画面に戻ります。
+- 解析や通信に失敗した場合は「処理に失敗しました。」を表示します。
+
+## 確認
+
+```sh
+npm run build
+npm run lint
 ```

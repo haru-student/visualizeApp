@@ -1,0 +1,101 @@
+import { useEffect, useRef, useState } from 'react'
+import type { PointerEvent } from 'react'
+import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY } from 'd3'
+import type { Simulation, SimulationNodeDatum } from 'd3'
+import type { CallGraphData, MethodData } from '../models/diagram'
+import { textWidth } from '../models/layout'
+
+interface GraphNode extends MethodData, SimulationNodeDatum {}
+interface Point { x: number; y: number }
+
+/** コールグラフの配置・リサイズ・ドラッグを管理する。 */
+export function useGraphLayout(graph: CallGraphData) {
+  const container = useRef<HTMLDivElement>(null)
+  const graphNodes = useRef<GraphNode[]>([])
+  const simulation = useRef<Simulation<GraphNode, undefined> | null>(null)
+  const drag = useRef<{ id: string; x: number; y: number; pointerX: number; pointerY: number } | null>(null)
+  const [viewport, setViewport] = useState({ width: 0, height: 0 })
+  const [positions, setPositions] = useState(new Map<string, Point>())
+
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      setViewport({ width: entry.contentRect.width, height: entry.contentRect.height })
+    })
+    observer.observe(container.current!)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (!viewport.width || !viewport.height) return
+    const previous = new Map(graphNodes.current.map(node => [node.id, node]))
+    const nodes = graph.nodes.map(method => {
+      const old = previous.get(method.id)
+      const node: GraphNode = { ...method, x: old?.x, y: old?.y, fx: old?.fx, fy: old?.fy }
+      if (!old && graph.nodes.length === 1) Object.assign(node, { x: 50, y: 30, fx: 50, fy: 30 })
+      return node
+    })
+    graphNodes.current = nodes
+    const links = graph.edges.map(edge => ({ source: edge.sourceId, target: edge.targetId }))
+    const current = forceSimulation(nodes)
+      .force('link', forceLink<GraphNode, { source: string | GraphNode; target: string | GraphNode }>(links).id(node => node.id).distance(108))
+      .force('charge', forceManyBody().strength(-230))
+      .force('center', forceCenter(viewport.width / 2, viewport.height / 2))
+      .force('x', forceX(viewport.width / 2).strength(0.025))
+      .force('y', forceY(viewport.height / 2).strength(0.025))
+      .force('collide', forceCollide(64))
+      .on('tick', () => {
+        for (const node of nodes) constrain(node, viewport)
+        setPositions(new Map(nodes.map(node => [node.id, { x: node.x!, y: node.y! }])))
+      })
+    simulation.current = current
+    for (const node of nodes) constrain(node, viewport)
+    return () => { current.stop() }
+  }, [graph, viewport])
+
+  function publishDrag(id: string, dx: number, dy: number) {
+    const node = graphNodes.current.find(node => node.id === id)
+    if (!node) return
+    node.x = node.fx = dx
+    node.y = node.fy = dy
+    node.vx = node.vy = 0
+    constrain(node, viewport)
+    setPositions(new Map(graphNodes.current.map(item => [item.id, { x: item.x!, y: item.y! }])))
+  }
+
+  function dragHandlers(id: string) {
+    return {
+      onPointerDown(event: PointerEvent<SVGGElement>) {
+        const point = positions.get(id)
+        if (event.button !== 0 || !point) return
+        event.currentTarget.setPointerCapture(event.pointerId)
+        drag.current = { id, x: point.x, y: point.y, pointerX: event.clientX, pointerY: event.clientY }
+      },
+      onPointerMove(event: PointerEvent<SVGGElement>) {
+        const start = drag.current
+        if (start?.id === id) publishDrag(id, start.x + event.clientX - start.pointerX, start.y + event.clientY - start.pointerY)
+      },
+      onPointerUp() { drag.current = null },
+      onPointerCancel() { drag.current = null },
+    }
+  }
+
+  function stop() {
+    simulation.current?.stop()
+  }
+
+  return { container, positions, dragHandlers, stop }
+}
+
+function constrain(node: GraphNode, viewport: { width: number; height: number }) {
+  const halfWidth = Math.max(40, textWidth(node.methodName) / 2)
+  const clamp = (value: number, half: number, size: number) => size >= 2 * (half + 12)
+    ? Math.max(half + 12, Math.min(size - half - 12, value)) : size / 2
+  const x = clamp(node.x!, halfWidth, viewport.width)
+  const y = clamp(node.y!, 20, viewport.height)
+  if (x !== node.x) node.vx = 0
+  if (y !== node.y) node.vy = 0
+  node.x = x
+  node.y = y
+  if (node.fx != null) node.fx = node.x
+  if (node.fy != null) node.fy = node.y
+}

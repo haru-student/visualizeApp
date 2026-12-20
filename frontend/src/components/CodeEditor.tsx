@@ -7,11 +7,17 @@ import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker'
 self.MonacoEnvironment = { getWorker: () => new EditorWorker() }
 loader.config({ monaco })
 
-export function CodeEditor() {
+interface CodeEditorProps {
+  code: string
+  onChange: (code: string) => void
+}
+
+export function CodeEditor({ code, onChange }: CodeEditorProps) {
   return <Editor
     language="csharp"
     theme="vs-dark"
-    defaultValue=""
+    value={code}
+    onChange={value => onChange(value ?? '')}
     loading={<div className="editor-loading" role="status">エディターを読み込んでいます…</div>}
     options={{
       automaticLayout: true,

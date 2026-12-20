@@ -1,6 +1,6 @@
 # ノードコンポーネント
 
-既存の `pad.js` / `callGraph.js` をもとにした、SVG の表示用 React コンポーネントです。現在の画面には組み込んでいません。
+既存の `pad.js` / `callGraph.js` をもとにした、SVG の表示用 React コンポーネントです。`CallGraph` と `PadDiagram` から使用します。
 
 | コンポーネント | 内容 |
 | --- | --- |
@@ -15,7 +15,7 @@
 
 PADの各コンポーネントは直接使用できます。`NormalPadNode` の既定サイズは100×40、`LoopPadNode` は100×120、`IfPadNode` は200×40です。旧 `drawIfNode` の `width` は外形の半分なので、移植時は2倍した値を渡します。
 
-`LoopPadNode` の `isDoWhile` はdo-whileかどうかを表すbooleanです。省略時は `false`（前判定）。whileなどの前判定では左端から6px、`isDoWhile={true}` を指定したdo-whileの後判定では右端から6pxの位置に縦線を描きます。`PadNode type="loop"` 経由でも指定できます。コードからの判定、解析、ループ本体の配置はまだ実装していません。
+`LoopPadNode` の `isDoWhile` はdo-whileかどうかを表すbooleanです。省略時は `false`（前判定）。whileなどの前判定では左端から6px、`isDoWhile={true}` を指定したdo-whileの後判定では右端から6pxの位置に縦線を描きます。`PadNode type="loop"` 経由でも指定できます。解析結果をもとに `layout.ts` が本体を配置します。
 
 記法の参考：[東京大学のPAD解説](https://lecture.ecc.u-tokyo.ac.jp/hideo-t/references/pad/pad.html)、[宇都宮大学のPAD表記の説明](https://www.ced.is.utsunomiya-u.ac.jp/lecture/2023/prog/p1/kadai3/kadai3_2.html)。
 

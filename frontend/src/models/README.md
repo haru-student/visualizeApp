@@ -1,6 +1,6 @@
 # 図のデータとID
 
-`diagram.ts` は図全体のデータ型です。描画コンポーネントのpropsとは分けています。`AnalysisResult` は新しい `POST /api/analyze` のレスポンスに対応します。画面からのAPI呼び出しはまだ追加していません。
+`diagram.ts` は図全体のデータ型です。描画コンポーネントのpropsとは分けています。`AnalysisResult` は `POST /api/analyze` のレスポンスに対応し、`App.tsx` が自動解析して取得します。`useGraphLayout` がforce配置とドラッグを管理し、`CallGraph` が描画とPADの開閉を担当します。`layout.ts` がPADの座標・サイズと矢印の終点を計算します。
 
 コールグラフの各ノード（`MethodData`）は、`id`、所属クラス名 `className`、メソッド名 `methodName`、仮引数の名前と型 `parameters`、表示文字 `label` を持ちます。情報は保持したうえで、画面にどこまで表示するかは上位で決めます。呼び出し時に渡す値はノードではなく `CallEdgeData.arguments` の情報です。
 
