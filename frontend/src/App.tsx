@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CodeEditor } from './components/CodeEditor'
 import { UploadScreen } from './components/UploadScreen'
-import { CallGraph } from './components/CallGraph'
+import { DiagramView } from './components/DiagramView'
 import type { AnalysisResult } from './models/diagram'
 import { sampleCode } from './models/sampleCode'
 
@@ -79,7 +79,7 @@ function App() {
           </section>
           <section id="visual-col" aria-label="コードの可視化" className={`relative min-h-0 min-w-0 w-full overflow-hidden p-2 ${showVisual ? '' : 'md:hidden'} ${showEditor ? 'md:w-2/3' : 'md:w-full'}`}>
             {showDiagram
-              ? <CallGraph result={result} />
+              ? <DiagramView result={result} />
               : <UploadScreen busy={busy} onUpload={file => void upload(file)} onSample={() => changeCode(sampleCode)} />}
             {error && <span role="alert" className="absolute bottom-3 left-3 bg-white/90 text-sm text-red-700">{error}</span>}
           </section>
