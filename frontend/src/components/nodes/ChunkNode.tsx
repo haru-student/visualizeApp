@@ -7,6 +7,7 @@ export function ChunkNode({ label, memberNodeIds, diagramType, width = 120, ...p
     label={label}
     width={width}
     kind="chunk"
+    cornerRadius={diagramType === 'pad' ? 0 : undefined}
     data-member-node-ids={JSON.stringify(memberNodeIds)}
     data-diagram-type={diagramType}
   />
