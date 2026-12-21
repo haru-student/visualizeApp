@@ -25,7 +25,7 @@ PADの種類は `normal`（連結）・`if`（選択）・`loop`（反復）の3
 
 共通 props は `nodeId`、`label`、`x`、`y`、`width`、`height`、`selected` と SVG のグループ属性です。`nodeId` は必須の文字列IDです。Reactの `key` には同じIDを指定しますが、`key` はpropsとして渡らないため `nodeId` も渡します。DOMの `id` 属性とは区別します。
 
-`ChunkNode` には必須propsとして `memberNodeIds`（まとめられたノードの文字列IDの配列）と `diagramType`（`pad` または `call-graph`）を渡します。所属と図の種類は上位のデータで管理し、コンポーネントにはpropsとして渡します。SVGの `data-member-node-ids` と `data-diagram-type` は確認用の属性で、所属や展開の処理で読み戻しません。チャンク作成・展開・接続の処理はまだ追加していません。
+`ChunkNode` には必須propsとして `memberNodeIds`（まとめられたノードの文字列IDの配列）と `diagramType`（`pad` または `call-graph`）を渡します。所属と図の種類は上位のデータで管理し、コンポーネントにはpropsとして渡します。SVGの `data-member-node-ids` と `data-diagram-type` は確認用の属性で、所属や展開の処理で読み戻しません。
 
 図全体のデータ型は `../../models/diagram.ts` に分けています。描画部品はラベルからメソッド名を抽出したり、ソースコードのセミコロンを解析したりしません。必要な表示名と改行は上位で用意します。
 

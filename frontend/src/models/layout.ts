@@ -46,13 +46,13 @@ export function layoutPad(diagram: PadDiagramData) {
   return bounds
 }
 
-/** 矢印の終点を、幅80・高さ40のメソッドノードの外周に合わせる。 */
-export function methodBoundary(source: { x: number; y: number }, target: { x: number; y: number }) {
+/** 矢印の終点をノードの外周に合わせる。 */
+export function methodBoundary(source: { x: number; y: number }, target: { x: number; y: number }, width = 80) {
   const dx = target.x - source.x
   const dy = target.y - source.y
   const length = Math.hypot(dx, dy)
   if (!length) return target
-  const boundary = Math.min(dx ? 40 * length / Math.abs(dx) : Infinity, dy ? 20 * length / Math.abs(dy) : Infinity)
+  const boundary = Math.min(dx ? width / 2 * length / Math.abs(dx) : Infinity, dy ? 20 * length / Math.abs(dy) : Infinity)
   const ratio = Math.max(0, length - boundary) / length
   return { x: source.x + dx * ratio, y: source.y + dy * ratio }
 }

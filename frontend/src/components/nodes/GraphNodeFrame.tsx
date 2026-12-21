@@ -15,6 +15,7 @@ export function GraphNodeFrame({
 }: GraphNodeFrameProps) {
   return (
     <g {...groupProps} transform={`translate(${x}, ${y})`} data-node-id={nodeId} data-node-kind={kind}>
+      {groupProps['aria-description'] && <title>{groupProps['aria-description']}</title>}
       <rect
         width={width}
         height={height}
