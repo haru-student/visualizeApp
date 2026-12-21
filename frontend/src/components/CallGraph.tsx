@@ -12,14 +12,12 @@ interface CallGraphProps {
   onSelect: (id: string) => void
   onOpenPad: (id: string) => void
   onExpand: Graph['expandChunk']
-  onBackgroundClick: () => void
   children: ReactNode
 }
 
-export function CallGraph({ graph, nodes, selectedIds, onSelect, onOpenPad, onExpand, onBackgroundClick, children }: CallGraphProps) {
+export function CallGraph({ graph, nodes, selectedIds, onSelect, onOpenPad, onExpand, children }: CallGraphProps) {
   const { methods, chunks, collapsed, positions, dragHandlers } = graph
-  return <svg id="graph-layer" className="absolute inset-0 h-full w-full" aria-label="コールグラフ"
-    onClick={event => { if (event.target === event.currentTarget) onBackgroundClick() }}>
+  return <svg id="graph-layer" className="absolute inset-0 h-full w-full touch-none" aria-label="コールグラフ">
     {children}
     {methods.map(method => {
       const point = positions.get(method.id)

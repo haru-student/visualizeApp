@@ -5,6 +5,7 @@ import { padChunkEntry } from '../models/padChunks'
 import { projectCalls } from '../models/callEdges'
 import { useCallGraph } from '../hooks/useCallGraph'
 import { usePadDiagrams } from '../hooks/usePadDiagrams'
+import { useRangeSelection } from '../hooks/useRangeSelection'
 import { CallGraph } from './CallGraph'
 import { CallGraphEdge } from './edges'
 import { PadDiagram } from './PadDiagram'
@@ -28,15 +29,40 @@ export function DiagramView({ result }: { result: AnalysisResult }) {
     return projectCalls(callGraph.edges, owners, openIds, padOwners)
   }, [callGraph.edges, owners, openIds, views])
 
+  function canSelect(id: string, methodId?: string) {
+    const groups = methodId ? views.get(methodId)?.chunks : chunks
+    return !groups?.some(chunk => chunk.memberNodeIds.includes(id))
+  }
+
   function toggleSelection(id: string, methodId?: string) {
-    const pad = methodId ? views.get(methodId) : undefined
-    if ((pad?.chunks ?? chunks).some(chunk => chunk.memberNodeIds.includes(id))) return
-    const currentSignature = pad?.signature ?? signature
+    if (!canSelect(id, methodId)) return
+    const currentSignature = (methodId && views.get(methodId)?.signature) || signature
     setSelection(previous => {
       const ids = previous?.signature === currentSignature && previous.methodId === methodId ? previous.ids : noSelection
       return { signature: currentSignature, methodId, ids: ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id] }
     })
   }
+
+  const range = useRangeSelection(() => [
+    ...methods.flatMap(({ id }) => {
+      const point = positions.get(id)
+      return point && canSelect(id) ? [{ id, ...point }] : []
+    }),
+    ...openIds.flatMap(methodId => {
+      const pad = views.get(methodId)
+      const anchor = positions.get(methodId)
+      if (!pad || !anchor) return []
+      return pad.nodes.flatMap(({ id }) => {
+        const bounds = pad.bounds.get(id)
+        return bounds && canSelect(id, methodId) ? [{ id, methodId,
+          x: anchor.x + bounds.x + bounds.width / 2, y: anchor.y + bounds.y + bounds.height / 2,
+        }] : []
+      })
+    }),
+  ], (ids, methodId) => {
+    const currentSignature = (methodId && views.get(methodId)?.signature) || signature
+    setSelection(ids.length ? { signature: currentSignature, methodId, ids } : undefined)
+  }, graph.stop)
 
   function togglePad(id: string) {
     graph.stop()
@@ -66,8 +92,12 @@ export function DiagramView({ result }: { result: AnalysisResult }) {
     }).join('\n')
   }
 
-  return <div ref={container} id="visualSection" className="relative h-full w-full overflow-hidden [contain:paint]"
-    onKeyDown={event => { if (event.key === 'Escape') setSelection(undefined) }}>
+  return <div ref={container} id="visualSection" tabIndex={-1}
+    className="relative h-full w-full overflow-hidden focus:outline-none [contain:paint]" {...range.handlers}
+    onPointerDown={event => {
+      if (event.target instanceof SVGSVGElement && event.target.id === 'graph-layer') range.handlers.onPointerDown(event)
+    }}
+    onKeyDown={event => { if (event.key === 'Escape' && !range.cancel()) setSelection(undefined) }}>
     {selectedIds.length >= 2 && <button type="button" id="chunk-create"
       disabled={!!selectedPad && !entryId}
       className="absolute top-[16px] right-[16px] z-[3] max-w-[calc(100%-32px)] cursor-pointer rounded-lg border border-blue-600 bg-blue-600 px-4 py-2 text-xl leading-normal text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
@@ -77,7 +107,7 @@ export function DiagramView({ result }: { result: AnalysisResult }) {
     </p>}
     <CallGraph graph={{ methods, chunks, collapsed, positions, dragHandlers }} nodes={callGraph.nodes}
       selectedIds={graphSelectedIds} onSelect={toggleSelection}
-      onOpenPad={togglePad} onBackgroundClick={() => setSelection(undefined)} onExpand={chunk => {
+      onOpenPad={togglePad} onExpand={chunk => {
         graph.expandChunk(chunk)
         setSelection(undefined)
       }}>
@@ -104,5 +134,7 @@ export function DiagramView({ result }: { result: AnalysisResult }) {
           }} />
       })}
     </svg>
+    {range.rectangle && <div aria-hidden="true" data-selection-rectangle=""
+      className="pointer-events-none absolute z-[2] border border-blue-600 bg-blue-600/15" style={range.rectangle} />}
   </div>
 }
