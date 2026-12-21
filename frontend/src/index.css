@@ -4,3 +4,6 @@ html { font-size: 14px; }
 @media (min-width: 768px) { html { font-size: 16px; } }
 body { width: 100%; height: 100dvh; margin: 0; overflow: hidden; color: #212529; background: white; font-family: system-ui, sans-serif; }
 #root { width: 100%; height: 100%; }
+
+#visualSection svg g[tabindex]:focus { outline: none; }
+#visualSection svg g[tabindex]:focus-visible > :is(rect, polygon) { stroke-dasharray: 4 2; }

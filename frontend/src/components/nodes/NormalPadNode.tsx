@@ -18,9 +18,9 @@ export function NormalPadNode({
       <rect
         width={width}
         height={height}
-        fill={selected ? '#e8f2ff' : '#fff'}
+        fill="#fff"
         stroke={selected ? '#1769c2' : '#000'}
-        strokeWidth={selected ? 3 : 1}
+        strokeWidth={selected ? 1.5 : 1}
       />
       <NodeLabel label={label} x={width / 2} y={height / 2} />
     </g>

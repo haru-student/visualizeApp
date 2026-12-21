@@ -13,9 +13,9 @@ export function IfPadNode({
     <g {...groupProps} transform={`translate(${x}, ${y})`} data-node-id={nodeId} data-node-kind="pad" data-pad-type="if">
       <polygon
         points={points}
-        fill={selected ? '#e8f2ff' : '#fff'}
+        fill="#fff"
         stroke={selected ? '#1769c2' : '#000'}
-        strokeWidth={selected ? 3 : 1}
+        strokeWidth={selected ? 1.5 : 1}
       />
       <NodeLabel label={label} x={20} y={height / 2} textAnchor="start" />
     </g>
