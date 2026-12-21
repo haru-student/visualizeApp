@@ -18,6 +18,8 @@ export function DiagramView({ result }: { result: AnalysisResult }) {
   const { signature, container, positions, owners, methods, chunks, collapsed, dragHandlers } = graph
   const pads = usePadDiagrams(padDiagrams, signature, callGraph.nodes.length === 1 ? callGraph.nodes[0].id : undefined)
   const { views, openIds } = pads
+  const expandedChunks = [...chunks, ...openIds.flatMap(id => views.get(id)?.chunks ?? [])]
+    .filter(chunk => !chunk.collapsed)
   const [selection, setSelection] = useState<{ signature: string; ids: readonly string[]; methodId?: string }>()
   const selectedPad = selection?.methodId && openIds.includes(selection.methodId) ? views.get(selection.methodId) : undefined
   const graphSelectedIds = selection && !selection.methodId && selection.signature === signature ? selection.ids : noSelection
@@ -83,6 +85,26 @@ export function DiagramView({ result }: { result: AnalysisResult }) {
     setSelection(undefined)
   }
 
+  function collapseChunk(chunk: typeof expandedChunks[number]) {
+    if (chunk.diagramType === 'pad') {
+      pads.setChunkCollapsed(chunk.id, true)
+    } else {
+      graph.collapseChunk(chunk)
+      pads.close(chunk.memberNodeIds)
+      if (selection?.methodId && chunk.memberNodeIds.includes(selection.methodId)) setSelection(undefined)
+    }
+  }
+
+  function closeButtonPosition(chunk: typeof expandedChunks[number]) {
+    if (chunk.diagramType === 'call-graph') {
+      const anchor = positions.get(chunk.memberNodeIds[0])
+      return anchor && { left: anchor.x, top: Math.max(16, anchor.y - 22) }
+    }
+    const anchor = positions.get(chunk.methodId)
+    const entry = views.get(chunk.methodId)?.bounds.get(chunk.entryId)
+    return anchor && entry && { left: anchor.x + entry.x + entry.width / 2, top: Math.max(16, anchor.y + entry.y - 2) }
+  }
+
   function argumentLabel(edge: CallEdgeData) {
     if (!openIds.includes(edge.targetId)) return ''
     const method = callGraph.nodes.find(node => node.id === edge.targetId)
@@ -129,12 +151,18 @@ export function DiagramView({ result }: { result: AnalysisResult }) {
         return anchor && pad && <PadDiagram key={methodId} methodId={methodId} view={pad} x={anchor.x} y={anchor.y}
           selectedIds={selectedPad === pad ? padSelectedIds : noSelection}
           onSelect={id => toggleSelection(id, methodId)} onExpand={id => {
-            pads.expandChunk(id)
+            pads.setChunkCollapsed(id, false)
             setSelection(undefined)
           }} />
       })}
     </svg>
     {range.rectangle && <div aria-hidden="true" data-selection-rectangle=""
       className="pointer-events-none absolute z-[2] border border-blue-600 bg-blue-600/15" style={range.rectangle} />}
+    {expandedChunks.map(chunk => {
+      const position = closeButtonPosition(chunk)
+      return position && <button key={chunk.id} type="button" style={position}
+        className="absolute z-[2] -translate-x-1/2 -translate-y-full cursor-pointer whitespace-nowrap border-0 bg-transparent p-0 text-xs leading-4 text-black hover:underline"
+        aria-label={`「${chunk.label}」を閉じる`} onClick={() => collapseChunk(chunk)}>閉じる</button>
+    })}
   </div>
 }

@@ -26,18 +26,27 @@ export function useCallGraph(graph: CallGraphData) {
     for (const [id, point] of positions) placeOnNextLayout(id, point)
   }
 
+  function placeCollapsedChunk(chunk: GraphChunk) {
+    keepPositions()
+    const points = chunk.memberNodeIds.flatMap(id => positions.get(id) ?? [])
+    if (points.length) placeOnNextLayout(chunk.id, {
+      x: points.reduce((sum, point) => sum + point.x, 0) / points.length,
+      y: points.reduce((sum, point) => sum + point.y, 0) / points.length,
+    })
+  }
+
   function createChunk(label: string, ids: readonly string[]) {
     const chunk: GraphChunk = {
       id: `chunk:${chunks.length}`, label, width: Math.max(120, (Array.from(label).length + 6) * 16),
       memberNodeIds: ids, collapsed: true, diagramType: 'call-graph',
     }
-    keepPositions()
-    const points = ids.flatMap(id => positions.get(id) ?? [])
-    if (points.length) placeOnNextLayout(chunk.id, {
-      x: points.reduce((sum, point) => sum + point.x, 0) / points.length,
-      y: points.reduce((sum, point) => sum + point.y, 0) / points.length,
-    })
+    placeCollapsedChunk(chunk)
     setState({ signature, chunks: [...chunks, chunk] })
+  }
+
+  function collapseChunk(chunk: GraphChunk) {
+    placeCollapsedChunk(chunk)
+    setState({ signature, chunks: chunks.map(item => item === chunk ? { ...item, collapsed: true } : item) })
   }
 
   function expandChunk(chunk: GraphChunk) {
@@ -51,5 +60,5 @@ export function useCallGraph(graph: CallGraphData) {
     setState({ signature, chunks: chunks.map(item => item === chunk ? { ...item, collapsed: false } : item) })
   }
 
-  return { signature, chunks, owners, methods, collapsed, container, positions, dragHandlers, stop, createChunk, expandChunk }
+  return { signature, chunks, owners, methods, collapsed, container, positions, dragHandlers, stop, createChunk, expandChunk, collapseChunk }
 }

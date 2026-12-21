@@ -31,9 +31,9 @@ export function usePadDiagrams(diagrams: readonly PadDiagramData[], graphSignatu
     ])
   }
 
-  function expandChunk(id: string) {
-    setChunks(previous => previous.map(chunk => chunk.id === id ? { ...chunk, collapsed: false } : chunk))
+  function setChunkCollapsed(id: string, collapsed: boolean) {
+    setChunks(previous => previous.map(chunk => chunk.id === id ? { ...chunk, collapsed } : chunk))
   }
 
-  return { views, openIds, toggle, close, createChunk, expandChunk }
+  return { views, openIds, toggle, close, createChunk, setChunkCollapsed }
 }
