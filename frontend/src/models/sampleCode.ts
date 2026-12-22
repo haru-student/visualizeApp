@@ -4,37 +4,38 @@ class Program
 {
     public static void Main()
     {
-        Console.WriteLine("=== Start ===");
-
-        Counter.CountTo(3); // メソッド呼び出し（別クラス）
-
-        Console.WriteLine("=== End ===");
-        Console.ReadLine();
+        int[,] matrix = { { 1, 2 }, { 3, -3 }, { -4, 1 } };
+        PrintRowSums(matrix);
     }
-}
 
-class Counter
-{
-    public static void CountTo(int limit)
+    static void PrintRowSums(int[,] matrix)
     {
-        for (int i = 1; i <= limit; i++)
+        int rows = matrix.GetLength(0);
+        for (int row = 0; row < rows; row++)
         {
-            Console.WriteLine($"Number: {i}");
+            int sum = SumRow(matrix, row);
+            string sign = Classify(sum);
+            Console.WriteLine($"{sum}: {sign}");
         }
+    }
 
-        int j = 0;
-        while (j < limit)
-        {
-            if (j % 2 == 0)
-            {
-                Console.WriteLine($"Even: {j}");
-            }
-            else
-            {
-                Console.WriteLine($"Odd: {j}");
-            }
-            j++;
-        }
+    static int SumRow(int[,] matrix, int row)
+    {
+        int columns = matrix.GetLength(1);
+        int sum = 0;
+        for (int column = 0; column < columns; column++)
+            sum += matrix[row, column];
+        return sum;
+    }
+
+    static string Classify(int sum)
+    {
+        if (sum > 0)
+            return "Positive";
+        else if (sum < 0)
+            return "Negative";
+        else
+            return "Zero";
     }
 }
 `
