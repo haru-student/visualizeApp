@@ -1,5 +1,5 @@
 import type { SVGProps } from 'react'
-import type { MethodId, NodeId } from '../../models/diagram'
+import type { MethodId, NodeId, SourceLineRange } from '../../models/diagram'
 
 export type { NodeId } from '../../models/diagram'
 
@@ -14,6 +14,8 @@ export interface NodeProps extends Omit<SVGProps<SVGGElement>, 'children' | 'tit
   height?: number
   selected?: boolean
 }
+
+export type HighlightOnHover = (range: SourceLineRange | undefined) => Pick<NodeProps, 'onMouseEnter' | 'onMouseLeave'>
 
 /** PADの基本構造である連結・選択・反復を表す。 */
 export type PadNodeType = 'normal' | 'if' | 'loop'

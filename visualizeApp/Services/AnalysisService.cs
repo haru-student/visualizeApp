@@ -179,7 +179,9 @@ public sealed class AnalysisService
             var id = $"pad:{methodId}:{syntax.SpanStart}";
             var targets = callScopes.SelectMany(scope =>
                 RecordCalls(scope, methodId, id, model, methodIds, calls, cancellationToken)).ToArray();
-            var node = new PadNodeResult(id, type, label)
+            var lineSpan = syntax.GetLocation().GetLineSpan();
+            var node = new PadNodeResult(id, type, label,
+                lineSpan.StartLinePosition.Line + 1, lineSpan.EndLinePosition.Line + 1)
             {
                 IsDoWhile = isDoWhile,
                 CallTargetId = type == "normal" && targets.Length == 1 ? targets[0] : null

@@ -1,19 +1,23 @@
 import type { KeyboardEvent, MouseEvent } from 'react'
+import type { PadDiagramData } from '../models/diagram'
 import { padNodeLabel } from '../models/layout'
+import { padChunkLineRange } from '../models/padChunks'
 import type { projectPad } from '../models/padChunks'
 import { ChunkNode, PadNode } from './nodes'
+import type { HighlightOnHover } from './nodes/types'
 
 interface PadDiagramProps {
   methodId: string
-  view: ReturnType<typeof projectPad>
+  view: ReturnType<typeof projectPad> & { diagram: PadDiagramData }
   selectedIds: readonly string[]
   onSelect: (id: string) => void
   onExpand: (id: string) => void
+  highlightOnHover: HighlightOnHover
   x: number
   y: number
 }
 
-export function PadDiagram({ methodId, view, selectedIds, onSelect, onExpand, x, y }: PadDiagramProps) {
+export function PadDiagram({ methodId, view, selectedIds, onSelect, onExpand, highlightOnHover, x, y }: PadDiagramProps) {
   const { nodes, edges, collapsed, bounds } = view
   if (!nodes.length && !collapsed.length) return null
   return <g className="pad-content [&_text]:fill-black" data-method-id={methodId} transform={`translate(${x},${y})`}>
@@ -32,15 +36,21 @@ export function PadDiagram({ methodId, view, selectedIds, onSelect, onExpand, x,
     {nodes.map(node => {
       const label = padNodeLabel(node)
       const isSelected = selectedIds.includes(node.id)
+      const line = node.lineNumber
       const props = { nodeId: node.id, label, ...bounds.get(node.id)!, selected: isSelected,
+        ...highlightOnHover(line === undefined ? undefined : { startLine: line, endLine: line }),
         ...selectionHandlers(node.id, label, isSelected, onSelect) }
-      return node.type === 'normal'
-        ? <PadNode key={node.id} {...props} type="normal" callTarget={node.callTargetId ? { methodId: node.callTargetId } : undefined} />
-        : <PadNode key={node.id} {...props} {...node} label={label} />
+      if (node.type === 'normal') {
+        return <PadNode key={node.id} {...props} type="normal" callTarget={node.callTargetId ? { methodId: node.callTargetId } : undefined} />
+      }
+      return node.type === 'loop'
+        ? <PadNode key={node.id} {...props} type="loop" isDoWhile={node.isDoWhile} />
+        : <PadNode key={node.id} {...props} type="if" />
     })}
     {collapsed.map(chunk => <ChunkNode key={chunk.id} nodeId={chunk.id} label={chunk.label} {...bounds.get(chunk.id)!}
       diagramType="pad" memberNodeIds={chunk.memberNodeIds} className="pointer-events-auto cursor-pointer"
       role="button" tabIndex={0} aria-label={`${chunk.label}を展開`} aria-description="ダブルクリックで展開"
+      {...highlightOnHover(padChunkLineRange(view.diagram, chunk.memberNodeIds))}
       onDoubleClick={event => { if (!event.ctrlKey && !event.metaKey) onExpand(chunk.id) }}
       onKeyDown={event => { if (event.key === 'Enter') onExpand(chunk.id) }} />)}
   </g>

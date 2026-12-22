@@ -1,4 +1,4 @@
-import type { ChunkData, NodeBounds, PadDiagramData } from './diagram'
+import type { ChunkData, NodeBounds, PadDiagramData, SourceLineRange } from './diagram'
 import { layoutPad, textWidth } from './layout'
 
 export type PadChunk = Extract<ChunkData, { diagramType: 'pad' }> & {
@@ -38,6 +38,18 @@ export function padChunkEntry(diagram: PadDiagramData, ids: readonly string[]) {
   return entry
 }
 
+export function padChunkLineRange(diagram: PadDiagramData, ids: readonly string[]): SourceLineRange | undefined {
+  const members = new Set(ids)
+  let startLine = Infinity
+  let endLine = 0
+  for (const node of diagram.nodes) {
+    if (!members.has(node.id) || node.lineNumber === undefined) continue
+    startLine = Math.min(startLine, node.lineNumber)
+    endLine = Math.max(endLine, node.endLineNumber ?? node.lineNumber)
+  }
+  return startLine <= endLine ? { startLine, endLine } : undefined
+}
+
 export function projectPad(diagram: PadDiagramData, originalBounds: ReadonlyMap<string, NodeBounds>, chunks: readonly PadChunk[]) {
   const collapsed = chunks.filter(chunk => chunk.collapsed)
   const owners = new Map(collapsed.flatMap(chunk => chunk.memberNodeIds.map(id => [id, chunk.id] as const)))
@@ -56,7 +68,7 @@ export function projectPad(diagram: PadDiagramData, originalBounds: ReadonlyMap<
 
 export function createPadViews(diagrams: readonly PadDiagramData[], chunks: readonly PadChunk[]) {
   return new Map(diagrams.map(diagram => {
-    const signature = JSON.stringify(diagram)
+    const signature = JSON.stringify(diagram, (key, value) => key === 'lineNumber' || key === 'endLineNumber' ? undefined : value)
     const members = chunks.filter(chunk => chunk.signature === signature)
     return [diagram.methodId, { diagram, signature, chunks: members, ...projectPad(diagram, layoutPad(diagram), members) }]
   }))

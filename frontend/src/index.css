@@ -7,3 +7,7 @@ body { width: 100%; height: 100dvh; margin: 0; overflow: hidden; color: #212529;
 
 #visualSection svg g[tabindex]:focus { outline: none; }
 #visualSection svg g[tabindex]:focus-visible > :is(rect, polygon) { stroke-dasharray: 4 2; }
+
+.highlight-line { background-color: rgba(255, 255, 0, 0.3); }
+
+#pad-layer [data-node-id]:hover > :is(rect, polygon) { fill: #ffff99; }

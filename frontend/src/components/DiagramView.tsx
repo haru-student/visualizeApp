@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { AnalysisResult, CallEdgeData } from '../models/diagram'
+import type { AnalysisResult, CallEdgeData, SourceLineRange } from '../models/diagram'
 import { methodBoundary } from '../models/layout'
 import { padChunkEntry } from '../models/padChunks'
 import { projectCalls } from '../models/callEdges'
@@ -9,10 +9,16 @@ import { useRangeSelection } from '../hooks/useRangeSelection'
 import { CallGraph } from './CallGraph'
 import { CallGraphEdge } from './edges'
 import { PadDiagram } from './PadDiagram'
+import type { HighlightOnHover } from './nodes/types'
 
 const noSelection: readonly string[] = []
 
-export function DiagramView({ result }: { result: AnalysisResult }) {
+interface DiagramViewProps {
+  result: AnalysisResult
+  onHighlight: (range: SourceLineRange | undefined) => void
+}
+
+export function DiagramView({ result, onHighlight }: DiagramViewProps) {
   const { callGraph, padDiagrams } = result
   const graph = useCallGraph(callGraph)
   const { signature, container, positions, owners, methods, chunks, collapsed, nodeWidths, dragHandlers } = graph
@@ -30,6 +36,11 @@ export function DiagramView({ result }: { result: AnalysisResult }) {
     const padOwners = new Map([...views.values()].flatMap(pad => [...pad.owners]))
     return projectCalls(callGraph.edges, owners, openIds, padOwners)
   }, [callGraph.edges, owners, openIds, views])
+
+  const highlightOnHover: HighlightOnHover = range => ({
+    onMouseEnter: () => onHighlight(range),
+    onMouseLeave: () => onHighlight(undefined),
+  })
 
   function canSelect(id: string, methodId?: string) {
     const groups = methodId ? views.get(methodId)?.chunks : chunks
@@ -68,6 +79,7 @@ export function DiagramView({ result }: { result: AnalysisResult }) {
 
   function togglePad(id: string) {
     graph.stop()
+    if (openIds.includes(id)) onHighlight(undefined)
     if (selection?.methodId === id) setSelection(undefined)
     pads.toggle(id)
   }
@@ -76,6 +88,7 @@ export function DiagramView({ result }: { result: AnalysisResult }) {
     if (selectedIds.length < 2 || (selectedPad && !entryId)) return
     const label = window.prompt('チャンク名を入力してください')?.trim()
     if (!label) return
+    onHighlight(undefined)
     if (selectedPad && entryId) {
       pads.createChunk(selectedPad.diagram.methodId, entryId, label, selectedIds)
     } else {
@@ -86,6 +99,7 @@ export function DiagramView({ result }: { result: AnalysisResult }) {
   }
 
   function collapseChunk(chunk: typeof expandedChunks[number]) {
+    onHighlight(undefined)
     if (chunk.diagramType === 'pad') {
       pads.setChunkCollapsed(chunk.id, true)
     } else {
@@ -130,6 +144,7 @@ export function DiagramView({ result }: { result: AnalysisResult }) {
     <CallGraph graph={{ methods, chunks, collapsed, positions, dragHandlers }} nodes={callGraph.nodes}
       selectedIds={graphSelectedIds} onSelect={toggleSelection}
       onOpenPad={togglePad} onExpand={chunk => {
+        onHighlight(undefined)
         graph.expandChunk(chunk)
         setSelection(undefined)
       }}>
@@ -150,7 +165,8 @@ export function DiagramView({ result }: { result: AnalysisResult }) {
         const pad = views.get(methodId)
         return anchor && pad && <PadDiagram key={methodId} methodId={methodId} view={pad} x={anchor.x} y={anchor.y}
           selectedIds={selectedPad === pad ? padSelectedIds : noSelection}
-          onSelect={id => toggleSelection(id, methodId)} onExpand={id => {
+          highlightOnHover={highlightOnHover} onSelect={id => toggleSelection(id, methodId)} onExpand={id => {
+            onHighlight(undefined)
             pads.setChunkCollapsed(id, false)
             setSelection(undefined)
           }} />

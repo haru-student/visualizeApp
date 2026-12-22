@@ -2,14 +2,15 @@ import { useEffect, useState } from 'react'
 import { CodeEditor } from './components/CodeEditor'
 import { UploadScreen } from './components/UploadScreen'
 import { DiagramView } from './components/DiagramView'
-import type { AnalysisResult } from './models/diagram'
+import type { AnalysisResult, SourceLineRange } from './models/diagram'
 import { sampleCode } from './models/sampleCode'
 
 function App() {
   const [showEditor, setShowEditor] = useState(true)
   const [showVisual, setShowVisual] = useState(true)
   const [code, setCode] = useState('')
-  const [result, setResult] = useState<AnalysisResult | null>(null)
+  const [analysis, setAnalysis] = useState<{ code: string; result: AnalysisResult } | null>(null)
+  const [highlightedRange, setHighlightedRange] = useState<SourceLineRange>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -28,7 +29,10 @@ function App() {
         })
         if (!response.ok) throw new Error('Analysis failed')
         const data: AnalysisResult = await response.json()
-        if (!controller.signal.aborted) setResult(data)
+        if (!controller.signal.aborted) {
+          setAnalysis({ code, result: data })
+          setHighlightedRange(undefined)
+        }
       } catch {
         if (!controller.signal.aborted) setError('処理に失敗しました。')
       } finally {
@@ -45,7 +49,8 @@ function App() {
     setCode(value)
     setError('')
     setBusy(false)
-    if (!value.trim()) setResult(null)
+    setHighlightedRange(undefined)
+    if (!value.trim()) setAnalysis(null)
   }
 
   async function upload(file: File) {
@@ -56,7 +61,9 @@ function App() {
     }
   }
 
+  const result = analysis?.result
   const showDiagram = result && result.callGraph.nodes.length > 0
+  const syncEditor = showEditor && showVisual && showDiagram && analysis?.code === code
 
   return (
     <div className="flex h-full w-full flex-col px-4 py-3">
@@ -74,12 +81,13 @@ function App() {
         <div className="flex min-h-0 flex-1">
           <section id="editor-col" aria-label="コードエディター" className={`hidden min-h-0 min-w-0 p-2 ${showEditor ? 'md:block' : ''} ${showVisual ? 'md:w-1/3' : 'md:w-full'}`}>
             <div id="code-editor" className="h-full w-full">
-              <CodeEditor code={code} onChange={changeCode} />
+              <CodeEditor code={code} onChange={changeCode}
+                highlightedRange={syncEditor ? highlightedRange : undefined} />
             </div>
           </section>
           <section id="visual-col" aria-label="コードの可視化" className={`relative min-h-0 min-w-0 w-full overflow-hidden p-2 ${showVisual ? '' : 'md:hidden'} ${showEditor ? 'md:w-2/3' : 'md:w-full'}`}>
             {showDiagram
-              ? <DiagramView result={result} />
+              ? <DiagramView result={result} onHighlight={setHighlightedRange} />
               : <UploadScreen busy={busy} onUpload={file => void upload(file)} onSample={() => changeCode(sampleCode)} />}
             {error && <span role="alert" className="absolute bottom-3 left-3 bg-white/90 text-sm text-red-700">{error}</span>}
           </section>

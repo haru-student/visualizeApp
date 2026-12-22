@@ -25,6 +25,13 @@ interface PadNodeBase {
   /** 所属メソッドが違っても重複しないIDを使う。 */
   id: NodeId
   label: string
+  lineNumber?: number
+  endLineNumber?: number
+}
+
+export interface SourceLineRange {
+  startLine: number
+  endLine: number
 }
 
 export type PadNodeData =
