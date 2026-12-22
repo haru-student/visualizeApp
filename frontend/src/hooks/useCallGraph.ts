@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { CallGraphData, ChunkData } from '../models/diagram'
 import { projectCalls } from '../models/callEdges'
+import { nodeLabelPadding, textWidth } from '../models/layout'
 import { useGraphLayout } from './useGraphLayout'
 
 type GraphChunk = Extract<ChunkData, { diagramType: 'call-graph' }> & { collapsed: boolean; width: number }
@@ -13,11 +14,14 @@ export function useCallGraph(graph: CallGraphData) {
   ]), [graph])
   const [state, setState] = useState<{ signature: string; chunks: readonly GraphChunk[] }>()
   const chunks = state?.signature === signature ? state.chunks : noChunks
-  const { owners, methods, collapsed, layout } = useMemo(() => {
+  const { owners, methods, collapsed, nodeWidths, layout } = useMemo(() => {
     const collapsed = chunks.filter(chunk => chunk.collapsed)
     const owners = new Map(collapsed.flatMap(chunk => chunk.memberNodeIds.map(id => [id, chunk] as const)))
     const methods = graph.nodes.filter(node => !owners.has(node.id))
-    return { owners, methods, collapsed, layout: { nodes: [...methods, ...collapsed], edges: projectCalls(graph.edges, owners) } }
+      .map(node => ({ ...node, width: Math.max(80, textWidth(node.methodName) + 2 * nodeLabelPadding) }))
+    const nodes = [...methods, ...collapsed]
+    const nodeWidths = new Map(nodes.map(node => [node.id, node.width]))
+    return { owners, methods, collapsed, nodeWidths, layout: { nodes, edges: projectCalls(graph.edges, owners) } }
   }, [chunks, graph])
   const { container, positions, dragHandlers, stop, placeOnNextLayout } = useGraphLayout(layout)
 
@@ -60,5 +64,5 @@ export function useCallGraph(graph: CallGraphData) {
     setState({ signature, chunks: chunks.map(item => item === chunk ? { ...item, collapsed: false } : item) })
   }
 
-  return { signature, chunks, owners, methods, collapsed, container, positions, dragHandlers, stop, createChunk, expandChunk, collapseChunk }
+  return { signature, chunks, owners, methods, collapsed, nodeWidths, container, positions, dragHandlers, stop, createChunk, expandChunk, collapseChunk }
 }

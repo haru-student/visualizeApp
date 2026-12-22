@@ -1,4 +1,5 @@
 import type { KeyboardEvent, MouseEvent } from 'react'
+import { padNodeLabel } from '../models/layout'
 import type { projectPad } from '../models/padChunks'
 import { ChunkNode, PadNode } from './nodes'
 
@@ -29,8 +30,7 @@ export function PadDiagram({ methodId, view, selectedIds, onSelect, onExpand, x,
         x1={sx} y1={sy} x2={target.x} y2={target.y} stroke="black" />
     })}
     {nodes.map(node => {
-      const label = node.type === 'loop' && node.label.includes('\n')
-        ? node.label.replace(/^.*?([@\p{L}_][\p{L}\p{N}_]*\s*=)/u, '$1') : node.label
+      const label = padNodeLabel(node)
       const isSelected = selectedIds.includes(node.id)
       const props = { nodeId: node.id, label, ...bounds.get(node.id)!, selected: isSelected,
         ...selectionHandlers(node.id, label, isSelected, onSelect) }

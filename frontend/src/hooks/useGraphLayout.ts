@@ -2,10 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY } from 'd3'
 import type { Simulation, SimulationNodeDatum } from 'd3'
-import type { MethodData } from '../models/diagram'
-import { textWidth } from '../models/layout'
 
-type LayoutNode = Pick<MethodData, 'id' | 'methodName'> | { id: string; width: number }
+interface LayoutNode { id: string; width: number }
 type GraphNode = LayoutNode & SimulationNodeDatum
 interface Point { x: number; y: number }
 interface LayoutGraph {
@@ -51,7 +49,7 @@ export function useGraphLayout(graph: LayoutGraph) {
       .force('center', forceCenter(viewport.width / 2, viewport.height / 2))
       .force('x', forceX(viewport.width / 2).strength(0.025))
       .force('y', forceY(viewport.height / 2).strength(0.025))
-      .force('collide', forceCollide<GraphNode>(node => 'width' in node ? Math.max(64, node.width / 2 + 16) : 64))
+      .force('collide', forceCollide<GraphNode>(node => Math.max(64, node.width / 2 + 16)))
       .on('tick', () => {
         for (const node of nodes) constrain(node, viewport)
         setPositions(new Map(nodes.map(node => [node.id, { x: node.x!, y: node.y! }])))
@@ -100,10 +98,9 @@ export function useGraphLayout(graph: LayoutGraph) {
 }
 
 function constrain(node: GraphNode, viewport: { width: number; height: number }) {
-  const halfWidth = 'width' in node ? node.width / 2 : Math.max(40, textWidth(node.methodName) / 2)
   const clamp = (value: number, half: number, size: number) => size >= 2 * (half + 12)
     ? Math.max(half + 12, Math.min(size - half - 12, value)) : size / 2
-  const x = clamp(node.x!, halfWidth, viewport.width)
+  const x = clamp(node.x!, node.width / 2, viewport.width)
   const y = clamp(node.y!, 20, viewport.height)
   if (x !== node.x) node.vx = 0
   if (y !== node.y) node.vy = 0

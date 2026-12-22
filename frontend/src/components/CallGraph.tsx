@@ -25,7 +25,8 @@ export function CallGraph({ graph, nodes, selectedIds, onSelect, onOpenPad, onEx
       const isSelected = selectedIds.includes(method.id)
       const owner = chunks.find(chunk => chunk.memberNodeIds.includes(method.id))
       const methodName = `${method.className}.${method.methodName}`
-      return <CallGraphNode key={method.id} nodeId={method.id} label={method.methodName} x={point.x - 40} y={point.y - 20}
+      return <CallGraphNode key={method.id} nodeId={method.id} label={method.methodName}
+        x={point.x - method.width / 2} y={point.y - 20} width={method.width}
         className="cursor-grab touch-none" role="button" tabIndex={0}
         aria-description={`${methodName}\n${owner ? `チャンク: ${owner.label}` : 'Ctrl / ⌘ + クリックで選択'}`}
         aria-label={`${methodName}のPADを開閉`} aria-pressed={isSelected} selected={isSelected}

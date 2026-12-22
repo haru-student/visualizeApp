@@ -1,6 +1,6 @@
 import type { CallEdgeData } from './diagram'
 
-export function projectCalls(edges: readonly CallEdgeData[], owners: ReadonlyMap<string, { id: string; width: number }>,
+export function projectCalls(edges: readonly CallEdgeData[], owners: ReadonlyMap<string, { id: string }>,
   openIds: readonly string[] = [], padOwners?: ReadonlyMap<string, string>) {
   const aggregated = new Set<string>()
   return edges.flatMap(edge => {
@@ -17,6 +17,6 @@ export function projectCalls(edges: readonly CallEdgeData[], owners: ReadonlyMap
       if (aggregated.has(key)) return []
       aggregated.add(key)
     }
-    return [{ edge, sourceId, targetId, padNodeId, targetWidth: targetChunk?.width, isAggregated }]
+    return [{ edge, sourceId, targetId, padNodeId, isAggregated }]
   })
 }

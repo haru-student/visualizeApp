@@ -15,7 +15,7 @@ const noSelection: readonly string[] = []
 export function DiagramView({ result }: { result: AnalysisResult }) {
   const { callGraph, padDiagrams } = result
   const graph = useCallGraph(callGraph)
-  const { signature, container, positions, owners, methods, chunks, collapsed, dragHandlers } = graph
+  const { signature, container, positions, owners, methods, chunks, collapsed, nodeWidths, dragHandlers } = graph
   const pads = usePadDiagrams(padDiagrams, signature, callGraph.nodes.length === 1 ? callGraph.nodes[0].id : undefined)
   const { views, openIds } = pads
   const expandedChunks = [...chunks, ...openIds.flatMap(id => views.get(id)?.chunks ?? [])]
@@ -133,14 +133,14 @@ export function DiagramView({ result }: { result: AnalysisResult }) {
         graph.expandChunk(chunk)
         setSelection(undefined)
       }}>
-      {callEdges.map(({ edge, sourceId, targetId, padNodeId, targetWidth, isAggregated }) => {
+      {callEdges.map(({ edge, sourceId, targetId, padNodeId, isAggregated }) => {
         const anchor = positions.get(sourceId)
         const target = positions.get(targetId)
         if (!anchor || !target) return null
         const node = padNodeId && views.get(sourceId)?.bounds.get(padNodeId)
         const source = node ? { x: anchor.x + node.x + node.width, y: anchor.y + node.y } : anchor
         return <CallGraphEdge key={edge.id} edgeId={edge.id} sourceId={padNodeId ?? sourceId} targetId={targetId}
-          source={source} target={methodBoundary(source, target, targetWidth)}
+          source={source} target={methodBoundary(source, target, nodeWidths.get(targetId))}
           argumentLabel={isAggregated ? '' : argumentLabel(edge)} />
       })}
     </CallGraph>
