@@ -22,7 +22,7 @@ export function GraphNodeFrame({
         rx={cornerRadius}
         fill="#fff"
         stroke={selected ? '#1769c2' : '#333'}
-        strokeWidth={selected ? 2 : 1.5}
+        strokeWidth={kind === 'chunk' ? 2.25 : selected ? 2 : 1.5}
       />
       <NodeLabel label={label} x={labelAlign === 'start' ? 6 : width / 2} y={height / 2} textAnchor={labelAlign} />
     </g>
