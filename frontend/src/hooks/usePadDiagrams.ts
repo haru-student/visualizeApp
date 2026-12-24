@@ -3,12 +3,16 @@ import type { PadDiagramData } from '../models/diagram'
 import { createPadViews } from '../models/padChunks'
 import type { PadChunk } from '../models/padChunks'
 
+const noLabels: ReadonlyMap<string, string> = new Map()
+
 export function usePadDiagrams(diagrams: readonly PadDiagramData[], graphSignature: string, singleMethodId?: string) {
   const [open, setOpen] = useState<{ graphSignature: string; ids: string[] }>()
   const [chunks, setChunks] = useState<PadChunk[]>([])
+  const [edits, setEdits] = useState<{ diagrams: typeof diagrams; labels: ReadonlyMap<string, string> }>()
+  const labels = edits?.diagrams === diagrams ? edits.labels : noLabels
   const defaultIds = useMemo(() => singleMethodId ? [singleMethodId] : [], [singleMethodId])
   const openIds = open?.graphSignature === graphSignature ? open.ids : defaultIds
-  const views = useMemo(() => createPadViews(diagrams, chunks), [diagrams, chunks])
+  const views = useMemo(() => createPadViews(diagrams, chunks, labels), [diagrams, chunks, labels])
 
   function toggle(methodId: string) {
     setOpen(previous => {
@@ -35,5 +39,13 @@ export function usePadDiagrams(diagrams: readonly PadDiagramData[], graphSignatu
     setChunks(previous => previous.map(chunk => chunk.id === id ? { ...chunk, collapsed } : chunk))
   }
 
-  return { views, openIds, toggle, close, createChunk, setChunkCollapsed }
+  function renameNode(id: string, label: string) {
+    setEdits(previous => ({ diagrams, labels: new Map(previous?.diagrams === diagrams ? previous.labels : noLabels).set(id, label) }))
+  }
+
+  function renameChunk(id: string, label: string) {
+    setChunks(previous => previous.map(chunk => chunk.id === id ? { ...chunk, label } : chunk))
+  }
+
+  return { views, openIds, toggle, close, createChunk, setChunkCollapsed, renameNode, renameChunk }
 }

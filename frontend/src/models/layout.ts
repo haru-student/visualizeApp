@@ -1,4 +1,4 @@
-import type { NodeBounds, PadDiagramData, PadNodeData } from './diagram'
+import type { NodeBounds, PadDiagramData } from './diagram'
 
 export const nodeLabelFontSize = 16
 export const nodeLabelPadding = 10
@@ -10,20 +10,15 @@ export function textWidth(text: string, fontSize = nodeLabelFontSize) {
   return Math.max(...text.split('\n').map(line => context.measureText(line).width))
 }
 
-export function padNodeLabel(node: PadNodeData) {
-  return node.type === 'loop' && node.label.includes('\n')
-    ? node.label.replace(/^.*?([@\p{L}_][\p{L}\p{N}_]*\s*=)/u, '$1') : node.label
-}
-
 /** 旧PADと同じ幅・高さ・間隔で、分岐の本体を右、後続を下に配置する。 */
-export function layoutPad(diagram: PadDiagramData) {
+export function layoutPad(diagram: PadDiagramData, labels: ReadonlyMap<string, string>) {
   const nodes = new Map(diagram.nodes.map(node => [node.id, node]))
   const bounds = new Map<string, NodeBounds>()
 
   function place(id: string, x: number, y: number): number {
     const node = nodes.get(id)
     if (!node || bounds.has(id)) return y
-    const label = padNodeLabel(node)
+    const label = labels.get(id) ?? node.label
     const labelWidth = Math.max(100, textWidth(label) + 2 * nodeLabelPadding
       + (node.type === 'loop' ? loopDividerInset : 0))
     const labelHeight = label.split('\n').length * nodeLabelFontSize + 16

@@ -1,6 +1,5 @@
-import type { KeyboardEvent, MouseEvent } from 'react'
 import type { PadDiagramData } from '../models/diagram'
-import { padNodeLabel } from '../models/layout'
+import { useNodeLabelPrompt } from '../hooks/useNodeLabelPrompt'
 import { padChunkLineRange } from '../models/padChunks'
 import type { projectPad } from '../models/padChunks'
 import { ChunkNode, PadNode } from './nodes'
@@ -8,17 +7,20 @@ import type { HighlightOnHover } from './nodes/types'
 
 interface PadDiagramProps {
   methodId: string
-  view: ReturnType<typeof projectPad> & { diagram: PadDiagramData }
+  view: ReturnType<typeof projectPad> & { diagram: PadDiagramData; labels: ReadonlyMap<string, string> }
   selectedIds: readonly string[]
   onSelect: (id: string) => void
   onExpand: (id: string) => void
+  onRenameNode: (id: string, label: string) => void
+  onRenameChunk: (id: string, label: string) => void
   highlightOnHover: HighlightOnHover
   x: number
   y: number
 }
 
-export function PadDiagram({ methodId, view, selectedIds, onSelect, onExpand, highlightOnHover, x, y }: PadDiagramProps) {
-  const { nodes, edges, collapsed, bounds } = view
+export function PadDiagram({ methodId, view, selectedIds, onSelect, onExpand, onRenameNode, onRenameChunk, highlightOnHover, x, y }: PadDiagramProps) {
+  const { nodes, edges, collapsed, bounds, labels } = view
+  const labelHandlers = useNodeLabelPrompt(view.diagram)
   if (!nodes.length && !collapsed.length) return null
   return <g className="pad-content [&_text]:fill-black" data-method-id={methodId} transform={`translate(${x},${y})`}>
     <line x1={0} y1={20} x2={0} y2={50} stroke="black" />
@@ -34,12 +36,14 @@ export function PadDiagram({ methodId, view, selectedIds, onSelect, onExpand, hi
         x1={sx} y1={sy} x2={target.x} y2={target.y} stroke="black" />
     })}
     {nodes.map(node => {
-      const label = padNodeLabel(node)
+      const label = labels.get(node.id) ?? node.label
       const isSelected = selectedIds.includes(node.id)
       const line = node.lineNumber
       const props = { nodeId: node.id, label, ...bounds.get(node.id)!, selected: isSelected,
+        className: 'pointer-events-auto cursor-pointer', role: 'button', tabIndex: 0,
+        'aria-label': label, 'aria-pressed': isSelected, 'aria-description': 'クリックでラベルを変更、Ctrl / ⌘ + クリックで選択',
         ...highlightOnHover(line === undefined ? undefined : { startLine: line, endLine: line }),
-        ...selectionHandlers(node.id, label, isSelected, onSelect) }
+        ...labelHandlers(label, value => onRenameNode(node.id, value), () => onSelect(node.id)) }
       if (node.type === 'normal') {
         return <PadNode key={node.id} {...props} type="normal" callTarget={node.callTargetId ? { methodId: node.callTargetId } : undefined} />
       }
@@ -49,23 +53,8 @@ export function PadDiagram({ methodId, view, selectedIds, onSelect, onExpand, hi
     })}
     {collapsed.map(chunk => <ChunkNode key={chunk.id} nodeId={chunk.id} label={chunk.label} {...bounds.get(chunk.id)!}
       diagramType="pad" memberNodeIds={chunk.memberNodeIds} className="pointer-events-auto cursor-pointer"
-      role="button" tabIndex={0} aria-label={`${chunk.label}を展開`} aria-description="ダブルクリックで展開"
+      role="button" tabIndex={0} aria-label={`${chunk.label}を展開`} aria-description="クリックでラベルを変更、ダブルクリックで展開"
       {...highlightOnHover(padChunkLineRange(view.diagram, chunk.memberNodeIds))}
-      onDoubleClick={event => { if (!event.ctrlKey && !event.metaKey) onExpand(chunk.id) }}
-      onKeyDown={event => { if (event.key === 'Enter') onExpand(chunk.id) }} />)}
+      {...labelHandlers(chunk.label, value => onRenameChunk(chunk.id, value), undefined, () => onExpand(chunk.id))} />)}
   </g>
-}
-
-function selectionHandlers(id: string, label: string, selected: boolean, onSelect: (id: string) => void) {
-  return {
-    className: 'pointer-events-auto cursor-pointer', role: 'button', tabIndex: 0,
-    'aria-label': label, 'aria-pressed': selected, 'aria-description': 'Ctrl / ⌘ + クリックで選択',
-    onClick: (event: MouseEvent) => { if (event.ctrlKey || event.metaKey) onSelect(id) },
-    onKeyDown: (event: KeyboardEvent) => {
-      if (event.key === ' ' || event.key === 'Enter') {
-        event.preventDefault()
-        onSelect(id)
-      }
-    },
-  }
 }

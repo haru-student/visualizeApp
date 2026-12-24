@@ -143,6 +143,7 @@ export function DiagramView({ result, onHighlight }: DiagramViewProps) {
     </p>}
     <CallGraph graph={{ methods, chunks, collapsed, positions, dragHandlers }} nodes={callGraph.nodes}
       selectedIds={graphSelectedIds} onSelect={toggleSelection}
+      onRenameMethod={graph.renameMethod} onRenameChunk={graph.renameChunk}
       onOpenPad={togglePad} onExpand={chunk => {
         onHighlight(undefined)
         graph.expandChunk(chunk)
@@ -165,6 +166,7 @@ export function DiagramView({ result, onHighlight }: DiagramViewProps) {
         const pad = views.get(methodId)
         return anchor && pad && <PadDiagram key={methodId} methodId={methodId} view={pad} x={anchor.x} y={anchor.y}
           selectedIds={selectedPad === pad ? padSelectedIds : noSelection}
+          onRenameNode={pads.renameNode} onRenameChunk={pads.renameChunk}
           highlightOnHover={highlightOnHover} onSelect={id => toggleSelection(id, methodId)} onExpand={id => {
             onHighlight(undefined)
             pads.setChunkCollapsed(id, false)

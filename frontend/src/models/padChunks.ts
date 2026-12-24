@@ -66,10 +66,15 @@ export function projectPad(diagram: PadDiagramData, originalBounds: ReadonlyMap<
   return { nodes: diagram.nodes.filter(node => !owners.has(node.id)), edges, collapsed, owners, bounds }
 }
 
-export function createPadViews(diagrams: readonly PadDiagramData[], chunks: readonly PadChunk[]) {
+export function createPadViews(diagrams: readonly PadDiagramData[], chunks: readonly PadChunk[], editedLabels: ReadonlyMap<string, string>) {
   return new Map(diagrams.map(diagram => {
     const signature = JSON.stringify(diagram, (key, value) => key === 'lineNumber' || key === 'endLineNumber' ? undefined : value)
     const members = chunks.filter(chunk => chunk.signature === signature)
-    return [diagram.methodId, { diagram, signature, chunks: members, ...projectPad(diagram, layoutPad(diagram), members) }]
+    const labels = new Map(diagram.nodes.map(node => {
+      const originalLabel = node.type === 'loop' && node.label.includes('\n')
+        ? node.label.replace(/^.*?([@\p{L}_][\p{L}\p{N}_]*\s*=)/u, '$1') : node.label
+      return [node.id, editedLabels.get(node.id) ?? originalLabel]
+    }))
+    return [diagram.methodId, { diagram, signature, labels, chunks: members, ...projectPad(diagram, layoutPad(diagram, labels), members) }]
   }))
 }

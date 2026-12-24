@@ -17,7 +17,8 @@ export function useGraphLayout(graph: LayoutGraph) {
   const graphNodes = useRef<GraphNode[]>([])
   const pendingPositions = useRef(new Map<string, Point>())
   const simulation = useRef<Simulation<GraphNode, undefined> | null>(null)
-  const drag = useRef<{ id: string; x: number; y: number; pointerX: number; pointerY: number } | null>(null)
+  const drag = useRef<{ id: string; x: number; y: number; pointerX: number; pointerY: number; moved: boolean } | null>(null)
+  const suppressClick = useRef(false)
   const [viewport, setViewport] = useState({ width: 0, height: 0 })
   const [positions, setPositions] = useState(new Map<string, Point>())
 
@@ -73,16 +74,30 @@ export function useGraphLayout(graph: LayoutGraph) {
     return {
       onPointerDown(event: PointerEvent<SVGGElement>) {
         const point = positions.get(id)
+        suppressClick.current = false
         if (event.button !== 0 || event.ctrlKey || event.metaKey || !point) return
         event.currentTarget.setPointerCapture(event.pointerId)
-        drag.current = { id, x: point.x, y: point.y, pointerX: event.clientX, pointerY: event.clientY }
+        drag.current = { id, x: point.x, y: point.y, pointerX: event.clientX, pointerY: event.clientY, moved: false }
       },
       onPointerMove(event: PointerEvent<SVGGElement>) {
         const start = drag.current
-        if (start?.id === id) publishDrag(id, start.x + event.clientX - start.pointerX, start.y + event.clientY - start.pointerY)
+        if (start?.id !== id) return
+        const dx = event.clientX - start.pointerX
+        const dy = event.clientY - start.pointerY
+        if (!start.moved && Math.hypot(dx, dy) < 4) return
+        start.moved = true
+        publishDrag(id, start.x + dx, start.y + dy)
       },
-      onPointerUp() { drag.current = null },
+      onPointerUp() {
+        suppressClick.current = drag.current?.moved ?? false
+        drag.current = null
+      },
       onPointerCancel() { drag.current = null },
+      onClickCapture(event: React.MouseEvent<SVGGElement>) {
+        if (!suppressClick.current) return
+        suppressClick.current = false
+        event.stopPropagation()
+      },
     }
   }
 

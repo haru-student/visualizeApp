@@ -6,6 +6,7 @@ import { useGraphLayout } from './useGraphLayout'
 
 type GraphChunk = Extract<ChunkData, { diagramType: 'call-graph' }> & { collapsed: boolean; width: number }
 const noChunks: readonly GraphChunk[] = []
+const noLabels: ReadonlyMap<string, string> = new Map()
 
 export function useCallGraph(graph: CallGraphData) {
   const signature = useMemo(() => JSON.stringify([
@@ -13,16 +14,21 @@ export function useCallGraph(graph: CallGraphData) {
     graph.edges.map(edge => [edge.sourceId, edge.targetId]),
   ]), [graph])
   const [state, setState] = useState<{ signature: string; chunks: readonly GraphChunk[] }>()
+  const [edits, setEdits] = useState<{ graph: CallGraphData; labels: ReadonlyMap<string, string> }>()
   const chunks = state?.signature === signature ? state.chunks : noChunks
+  const labels = edits?.graph === graph ? edits.labels : noLabels
   const { owners, methods, collapsed, nodeWidths, layout } = useMemo(() => {
     const collapsed = chunks.filter(chunk => chunk.collapsed)
     const owners = new Map(collapsed.flatMap(chunk => chunk.memberNodeIds.map(id => [id, chunk] as const)))
     const methods = graph.nodes.filter(node => !owners.has(node.id))
-      .map(node => ({ ...node, width: Math.max(80, textWidth(node.methodName) + 2 * nodeLabelPadding) }))
+      .map(node => {
+        const label = labels.get(node.id) ?? node.methodName
+        return { ...node, label, width: Math.max(80, textWidth(label) + 2 * nodeLabelPadding) }
+      })
     const nodes = [...methods, ...collapsed]
     const nodeWidths = new Map(nodes.map(node => [node.id, node.width]))
     return { owners, methods, collapsed, nodeWidths, layout: { nodes, edges: projectCalls(graph.edges, owners) } }
-  }, [chunks, graph])
+  }, [chunks, graph, labels])
   const { container, positions, dragHandlers, stop, placeOnNextLayout } = useGraphLayout(layout)
 
   function keepPositions() {
@@ -64,5 +70,18 @@ export function useCallGraph(graph: CallGraphData) {
     setState({ signature, chunks: chunks.map(item => item === chunk ? { ...item, collapsed: false } : item) })
   }
 
-  return { signature, chunks, owners, methods, collapsed, nodeWidths, container, positions, dragHandlers, stop, createChunk, expandChunk, collapseChunk }
+  function renameMethod(id: string, label: string) {
+    keepPositions()
+    setEdits(previous => ({ graph, labels: new Map(previous?.graph === graph ? previous.labels : noLabels).set(id, label) }))
+  }
+
+  function renameChunk(id: string, label: string) {
+    keepPositions()
+    setState(previous => previous?.signature === signature ? { signature, chunks: previous.chunks.map(chunk =>
+      chunk.id === id ? { ...chunk, label, width: Math.max(120, textWidth(label) + 2 * nodeLabelPadding) } : chunk,
+    ) } : previous)
+  }
+
+  return { signature, chunks, owners, methods, collapsed, nodeWidths, container, positions, dragHandlers, stop,
+    createChunk, expandChunk, collapseChunk, renameMethod, renameChunk }
 }
